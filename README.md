@@ -1,6 +1,6 @@
 # MirrorAPI
 
-Eine leichtgewichtige REST-API zum Testen von HTTP-Clients und Microservices. MirrorAPI spiegelt eingehende Requests (Header, Query-Parameter, Body) zurück, simuliert HTTP-Szenarien wie beliebige Status-Codes, Verzögerungen und Fehler und kann Request/Response-Paare dauerhaft als Mocks speichern – ideal für Integrationstests, Contract-Tests und lokale Entwicklung ohne echte Backend-Abhängigkeiten.
+Eine leichtgewichtige REST-API zum Testen von HTTP-Clients und Microservices. MirrorAPI spiegelt eingehende Requests (Header, Query-Parameter, Body) zurück, simuliert HTTP-Szenarien wie beliebige Status-Codes, Verzögerungen und Fehler und kann Request/Response-Paare dauerhaft als Mocks speichern. Das hilft bei Integrationstests, Contract-Tests und lokaler Entwicklung ohne echte Backend-Abhängigkeiten.
 
 ## Was macht MirrorAPI?
 
@@ -17,7 +17,7 @@ Sendet den eingehenden Request (Headers und Body) als Response zurück. Ideal zu
 - **Fehlermeldungen**: Löse kontrollierte Fehler aus
 
 ### Request/Response Mirroring
-Speichere Request/Response-Paare in einer SQLite-Datenbank. Bei späteren Requests mit identischem Body wird die gespeicherte Response zurückgegeben - perfekt für Mocking in Tests. Optional lassen sich Paare zusätzlich nach HTTP-Methode und/oder Query-Parametern disambiguieren, damit zwei "Endpunkte" mit demselben Body nicht kollidieren. Jedes Paar hat eine TTL (Standard: 1 Woche) und wird danach von Lookups ignoriert; `POST /mirror/cleanup` löscht abgelaufene Paare endgültig aus der Datenbank.
+Speichere Request/Response-Paare in einer SQLite-Datenbank. Bei späteren Requests mit identischem Body liefert MirrorAPI die gespeicherte Response zurück, das eignet sich für Mocks in Tests. Optional lassen sich Paare zusätzlich nach HTTP-Methode und/oder Query-Parametern disambiguieren, damit zwei "Endpunkte" mit demselben Body nicht kollidieren. Jedes Paar hat eine TTL (Standard: 1 Woche) und wird danach von Lookups ignoriert; `POST /mirror/cleanup` löscht abgelaufene Paare endgültig aus der Datenbank.
 
 ## Endpoints
 
@@ -124,12 +124,19 @@ docker run -d --name mirrorapi -p 4500:4500 \
   mirrorapi
 ```
 
+## Kubernetes
+
+Das Helm-Chart in `mirrorapi-chart/` installiert MirrorAPI mit Istio-Gateway, VirtualService und cert-manager-Zertifikat. Values, Templates, Probes und Befehle für Installation und Upgrade stehen in [mirrorapi-chart/mirrorapi-chart.md](mirrorapi-chart/mirrorapi-chart.md).
+
 ## Tests
 
-### Behave-Tests ausführen
+Die pytest-Tests unter `tests/` laufen mit `uv run pytest`. Die Behave-Szenarien in `features/` brauchen eine laufende API auf Port 4500:
+
 ```bash
 uv run behave features/echo.feature
 ```
+
+Aufbau, abgedeckte Endpoints und Startreihenfolge der Behave-Szenarien beschreibt [features/features.md](features/features.md).
 
 ## Beispiele
 
@@ -195,7 +202,7 @@ Response:
 ```
 
 ### Paare nach Methode/Query-Parametern disambiguieren
-Ohne `method`/`query_params` matcht ein gespeichertes Paar den Body unabhängig von HTTP-Methode und Query - das ist weiterhin der Standardfall. Um zwei "Endpunkte" mit identischem Body zu unterscheiden, gib beim Speichern die Methode und/oder Query-Parameter an, die beim Abruf tatsächlich verwendet werden:
+Ohne `method`/`query_params` matcht ein gespeichertes Paar den Body unabhängig von HTTP-Methode und Query, das ist weiterhin der Standardfall. Um zwei "Endpunkte" mit identischem Body zu unterscheiden, gib beim Speichern die Methode und/oder Query-Parameter an, die beim Abruf tatsächlich verwendet werden:
 
 ```bash
 curl -X POST http://localhost:4500/mirror/save \
