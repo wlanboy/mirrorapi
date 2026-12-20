@@ -30,7 +30,7 @@ pydantic-core==2.50.5
     # via pydantic
 sqlalchemy==2.1.10
     # via mirrorapi
-starlette==1.11.1
+starlette==1.11.2
     # via fastapi
 typing-extensions==4.16.0
     # via
