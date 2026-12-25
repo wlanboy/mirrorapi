@@ -16,7 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "behave>=1.3.3",
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.2",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "requests>=2.34.2",
