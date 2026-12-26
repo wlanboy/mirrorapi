@@ -18,3 +18,12 @@ def test_info_page_returns_html(client):
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
     assert "Application Information" in response.text
+
+
+def test_llms_txt_returns_plain_text(client):
+    response = client.get("/llms.txt")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/plain; charset=utf-8"
+    assert response.text.startswith("# MirrorAPI\n")
+    assert "/mirror/save" in response.text

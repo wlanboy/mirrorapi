@@ -29,7 +29,8 @@ RUN groupadd -r -g 1000 appuser && useradd -r -u 1000 -g appuser appuser
 
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
-COPY --chown=appuser:appuser *.py /app/
+COPY *.py /app/
+COPY llms.txt /app/
 
 USER appuser
 EXPOSE 4500

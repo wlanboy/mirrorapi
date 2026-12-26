@@ -28,6 +28,7 @@ Speichere Request/Response-Paare in einer SQLite-Datenbank. Bei späteren Reques
 | `GET /redoc` | Alternative API-Dokumentation (ReDoc) |
 | `GET /health` | Liveness Probe |
 | `GET /ready` | Readiness Probe (inkl. DB-Check) |
+| `GET /llms.txt` | Kurzbeschreibung des Dienstes und seiner Endpoints für LLMs (Text) |
 | `* /request/` | Echo via Header-Parameter |
 | `* /echo/` | Echo via Query-Parameter |
 | `* /echo/{path}` | Echo via Pfad-Parameter |

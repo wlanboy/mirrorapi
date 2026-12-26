@@ -1,9 +1,10 @@
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.routing import APIRoute
 from sqlalchemy import text
 
@@ -17,6 +18,8 @@ LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 logging.basicConfig(level=LOG_LEVEL)
 logging.getLogger("uvicorn").setLevel(LOG_LEVEL)
 logger = logging.getLogger(__name__)
+
+LLMS_TXT = Path(__file__).resolve().parent / "llms.txt"
 
 
 def generate_unique_id(route: APIRoute) -> str:
@@ -60,6 +63,12 @@ async def info_page():
     </body>
     </html>
     """
+
+
+@app.get("/llms.txt", include_in_schema=False)
+async def llms_txt():
+    """Service description for LLMs (llmstxt.org)."""
+    return PlainTextResponse(LLMS_TXT.read_text(encoding="utf-8"), media_type="text/plain; charset=utf-8")
 
 
 @app.get("/health")

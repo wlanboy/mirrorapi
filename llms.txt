@@ -1,0 +1,42 @@
+# MirrorAPI
+
+> REST-API zum Testen von HTTP-Clients, die Requests zurückspiegelt, Status-Codes, Verzögerungen und Fehler simuliert und gespeicherte Request/Response-Paare als Mocks ausliefert.
+
+Die Echo-Endpoints geben Header und Body des Requests als JSON `{"received_headers": {...}, "received_body": ...}` zurück. Ein Body, der kein JSON ist, kommt als Text zurück. Status-Code, Wartezeit und Fehlermeldung lassen sich per Header, Query-Parameter oder Pfad steuern. Erlaubte Status-Codes sind 200 bis 599, die Wartezeit liegt zwischen 0 und `MAX_WAIT_SECONDS` Sekunden (Default 300). Ungültige Werte liefern 400 mit `{"error": ...}`. Eine Fehlermeldung erzwingt Status 500 mit `{"error": "<meldung>"}`. Bei 204 und 304 bleibt der Body leer.
+
+Der Mirror speichert Request/Response-Paare in SQLite (`mirror_data.db` in `DATABASE_DIR`, Default `/data`). Ein Request mit gleichem Body bekommt die gespeicherte Response. Optional schränken `method` und `query_params` ein Paar auf eine HTTP-Methode oder Query ein; von mehreren Treffern gewinnt der speziellste. Jedes Paar hat eine TTL (`ttl_seconds`, Default 604800 = 1 Woche).
+
+Start lokal mit `uv run uvicorn main:app --host 0.0.0.0 --port 4500` oder `uv run main.py`, im Container auf Port 4500. Es gibt keine Anmeldung.
+
+## API
+
+`*` steht für GET, POST, PUT, DELETE und PATCH.
+
+- `* /request/`: Echo, gesteuert über die Header `request-statuscode`, `request-waittime`, `request-errorcode`.
+- `* /echo/`: Echo, gesteuert über die Query-Parameter `statuscode`, `waittime`, `errorcode`.
+- `* /echo/{path}`: Echo, gesteuert über Pfadsegmente als Schlüssel/Wert-Paare, etwa `/echo/statuscode/201/waittime/2` oder `/echo/errorcode/<meldung>`. Fehlende Werte kommen aus den `request-*`-Headern. Kopiert die Request-Header zusätzlich in die Response, außer `host`, `content-type`, `content-length`, `content-encoding`, `transfer-encoding`, den hop-by-hop-Headern und `proxy-*`.
+- `POST /mirror/save`: speichert ein Paar. Body `{"request": {"request_data": <json>, "method": "GET", "query_params": {"k": "v"}, "ttl_seconds": 3600}, "response": {"response_data": <json>, "response_status": 200}}`, nur `request_data`, `response_data` und `response_status` sind Pflicht. Antwort 201 `{"message": ...}`, 409 bei einem schon vorhandenen Paar, 400 bei `ttl_seconds` <= 0.
+- `POST /mirror/delete`: löscht alle Paare zum JSON-Body des Requests, egal mit welcher Methode oder Query gespeichert. 200 `{"message": ...}`, 404 ohne Treffer.
+- `GET /mirror/list`: JSON-Liste der nicht abgelaufenen Paare mit `id`, `method`, `query_params`, `request_data`, `response_data`, `response_status`, `expires_at`.
+- `POST /mirror/cleanup`: löscht abgelaufene Paare, Antwort `{"deleted": <anzahl>}`.
+- `* /mirror/`: sucht ein Paar zu Body, Methode und Query und liefert dessen `response_data` mit `response_status`. 404 `{"error": ...}` ohne Treffer.
+- `GET /health`: Liveness, `{"status": "ok"}`.
+- `GET /ready`: Readiness mit Datenbankprüfung, `{"status": "ready"}` oder 500 `{"status": "not ready"}`.
+- `GET /`: HTML-Infoseite mit Link zur Swagger UI.
+- `GET /swagger-ui`, `GET /redoc`, `GET /openapi.json`: OpenAPI-Dokumentation.
+- `GET /llms.txt`: diese Datei als Text.
+
+## Doku
+
+- [README](https://github.com/wlanboy/mirrorapi/blob/main/README.md): Überblick, Beispiele mit curl, Start und Docker.
+- [Echo-Endpoints und Steuerung](https://github.com/wlanboy/mirrorapi/blob/main/docs/steuerung.md): Steuerparameter, Validierung, Header-Weitergabe.
+- [Mirror](https://github.com/wlanboy/mirrorapi/blob/main/docs/mirror.md): Speichern, Matching und Ablauf der Paare.
+- [Health und Readiness](https://github.com/wlanboy/mirrorapi/blob/main/docs/health.md): Probe-Endpoints und Infoseite.
+- [Konfiguration](https://github.com/wlanboy/mirrorapi/blob/main/docs/konfiguration.md): Umgebungsvariablen und feste Werte.
+
+## Optional
+
+- [Architektur](https://github.com/wlanboy/mirrorapi/blob/main/docs/architektur.md): Module und Weg eines Requests.
+- [Container und CI](https://github.com/wlanboy/mirrorapi/blob/main/docs/container-und-ci.md): Docker-Image, Build-Skripte, GitHub-Workflows.
+- [Tests](https://github.com/wlanboy/mirrorapi/blob/main/docs/tests.md): pytest und Behave-Szenarien.
+- [Helm-Chart](https://github.com/wlanboy/mirrorapi/blob/main/mirrorapi-chart/mirrorapi-chart.md): Deployment mit Istio und cert-manager.
